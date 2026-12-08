@@ -158,8 +158,32 @@ describe FFMPEG do
     end
 
     context 'when ffmpeg hangs' do
+      let(:pids) { [] }
+
       before do
         described_class.ffmpeg_binary = fixture_file('bin/mock-ffmpeg')
+
+        allow(Open3).to receive(:popen3).and_wrap_original do |method, *args, &block|
+          method.call(*args) do |*io, wait_thr|
+            pids << wait_thr.pid
+            block.call(*io, wait_thr)
+          end
+        end
+      end
+
+      after do
+        pids.each do |pid|
+          Process.kill(:KILL, pid)
+        rescue Errno::ESRCH
+          nil
+        end
+      end
+
+      def running?(pid)
+        Process.kill(0, pid)
+        true
+      rescue Errno::ESRCH
+        false
       end
 
       context 'with IO timeout set' do
@@ -174,11 +198,23 @@ describe FFMPEG do
         it 'raises IO::TimeoutError' do
           expect { described_class.ffmpeg_execute!('hello', 'world') }.to raise_error(IO::TimeoutError)
         end
+
+        it 'kills the ffmpeg process' do
+          expect { described_class.ffmpeg_execute!('hello', 'world') }.to raise_error(IO::TimeoutError)
+          expect(pids).not_to be_empty
+          expect(pids.select { |pid| running?(pid) }).to be_empty
+        end
       end
 
       context 'with operation timeout set' do
         it 'raises Timeout::Error' do
           expect { described_class.ffmpeg_execute!('hello', 'world', timeout: 0.5) }.to raise_error(Timeout::Error)
+        end
+
+        it 'kills the ffmpeg process' do
+          expect { described_class.ffmpeg_execute!('hello', 'world', timeout: 0.5) }.to raise_error(Timeout::Error)
+          expect(pids).not_to be_empty
+          expect(pids.select { |pid| running?(pid) }).to be_empty
         end
       end
     end

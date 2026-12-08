@@ -72,7 +72,11 @@ module FFMPEG
             io = io.map(&method(:extend!))
             block.call(*io, wait_thr)
           rescue StandardError
-            wait_thr.kill
+            begin
+              Process.kill(:KILL, wait_thr.pid)
+            rescue Errno::ESRCH
+              # The process has already exited.
+            end
             wait_thr.join
             raise
           end
