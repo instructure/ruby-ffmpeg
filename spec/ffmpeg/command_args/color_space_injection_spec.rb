@@ -32,7 +32,7 @@ module FFMPEG
         end
       end
 
-      context 'when the media color space is not reserved' do
+      context 'when the media color space is not reserved or bt2020c' do
         before do
           allow(media).to receive(:video_streams?).and_return(true)
           allow(media).to receive(:video_codec_name).and_return('h264')
@@ -41,6 +41,23 @@ module FFMPEG
 
         it 'does not apply color space injection arguments' do
           expect(args).to be_empty
+        end
+      end
+
+      context 'when the media color space is bt2020c' do
+        before do
+          allow(media).to receive(:video_streams?).and_return(true)
+          allow(media).to receive(:video_codec_name).and_return('h264')
+          allow(media).to receive(:color_space).and_return('bt2020c')
+        end
+
+        it 'applies color space injection arguments' do
+          expect(args).to eq(
+            %w[
+              -bsf:v
+              h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1
+            ]
+          )
         end
       end
 

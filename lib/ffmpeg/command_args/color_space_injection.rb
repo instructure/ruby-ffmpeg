@@ -12,10 +12,13 @@ module FFMPEG
     module ColorSpaceInjection
       include FFMPEG::CommandArgs::Composable
 
+      # Color space tags that swscale can't convert from.
+      UNSUPPORTED_COLOR_SPACES = %w[reserved bt2020c].freeze
+
       compose do
         next unless media.video_streams?
         next unless %w[h264 hevc].include?(media.video_codec_name)
-        next unless media.color_space == 'reserved'
+        next unless UNSUPPORTED_COLOR_SPACES.include?(media.color_space)
 
         bitstream_filter FFMPEG::Filter.new(
           :video,
