@@ -12,18 +12,20 @@ module FFMPEG
       def self.log? = false
 
       # Returns true if the line is a silence detection line.
+      # Since ffmpeg 8.1 the line starts with the name of the filter instance
+      # (e.g. "Parsed_silencedetect_0") instead of "silencedetect".
       #
       # @param line [String]
       # @return [Boolean]
       def self.match?(line)
-        line.match?(/^\[silencedetect @ \w+\]/)
+        line.match?(/^\[(?:Parsed_)?silencedetect\S* @ \w+\]/)
       end
 
       # Returns the ID of the filter.
       #
       # @return [String, nil]
       def filter_id
-        output[/^\[silencedetect @ (\w+)\]/, 1]
+        output[/^\[(?:Parsed_)?silencedetect\S* @ (\w+)\]/, 1]
       end
 
       # Returns the start time of the silence.
